@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly IImageColorExtractor _colorExtractor;
     private readonly IPaletteExportService _exportService;
     private readonly IImageFilePicker _filePicker;
+    private readonly RelayCommand _copyExportCommand;
 
     private ColorPalette? _palette;
     private ImageSource? _imagePreview;
@@ -42,8 +43,10 @@ public sealed class MainViewModel : ObservableObject
         LoadImageCommand = new RelayCommand(_ => PickImageAndLoad());
         SelectCssCommand = new RelayCommand(_ => SelectFormat(ExportFormat.Css));
         SelectScssCommand = new RelayCommand(_ => SelectFormat(ExportFormat.Scss));
-        CopyExportCommand = new RelayCommand(_ => CopyExport(), _ => ExportCode.Length > 0);
         CopyColorCommand = new RelayCommand(parameter => CopyColor(parameter as ExtractedColor));
+
+        _copyExportCommand = new RelayCommand(_ => CopyExport(), _ => ExportCode.Length > 0);
+        CopyExportCommand = _copyExportCommand;
     }
 
     public ICommand LoadImageCommand { get; }
@@ -215,12 +218,15 @@ public sealed class MainViewModel : ObservableObject
         if (_palette is not { Colors.Count: > 0 })
         {
             ExportCode = string.Empty;
+            _copyExportCommand.NotifyCanExecuteChanged();
             return;
         }
 
         ExportCode = _exportFormat == ExportFormat.Css
             ? _exportService.CreateCssVariables(_palette)
             : _exportService.CreateScssVariables(_palette);
+
+        _copyExportCommand.NotifyCanExecuteChanged();
     }
 
     private void CopyExport()
